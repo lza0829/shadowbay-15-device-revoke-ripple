@@ -17,7 +17,6 @@ STUBS = [
     "影子部分对齐",
     "轮换双持窗",
     "补投失败隔离",
-    "设备吊销涟漪",
     "遥测旁路",
     "指令回执分叉",
     "期望回滚",
@@ -32,7 +31,12 @@ CREATE TABLE IF NOT EXISTS 设备册 (
   在线 TEXT NOT NULL DEFAULT '离线',
   凭证指纹 TEXT NOT NULL,
   入册时 TEXT NOT NULL,
-  更新时 TEXT NOT NULL
+  更新时 TEXT NOT NULL,
+  吊销态 TEXT NOT NULL DEFAULT '在册',
+  吊销时 TEXT NOT NULL DEFAULT '',
+  吊销原因 TEXT NOT NULL DEFAULT '',
+  吊销策略 TEXT NOT NULL DEFAULT '',
+  解吊时 TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS 影子台 (
   设备键 TEXT PRIMARY KEY,
@@ -52,7 +56,8 @@ CREATE TABLE IF NOT EXISTS 指令廊 (
   凭证指纹 TEXT NOT NULL DEFAULT '',
   下发时 TEXT NOT NULL,
   闭环时 TEXT NOT NULL DEFAULT '',
-  说明 TEXT NOT NULL DEFAULT ''
+  说明 TEXT NOT NULL DEFAULT '',
+  涟漪号 TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS 补投条 (
   条号 TEXT PRIMARY KEY,
@@ -71,20 +76,65 @@ CREATE TABLE IF NOT EXISTS 凭证轮 (
   生效时 TEXT NOT NULL,
   说明 TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS 吊销涟漪 (
+  涟漪号 TEXT NOT NULL,
+  设备键 TEXT NOT NULL,
+  令号 TEXT NOT NULL,
+  序 INTEGER NOT NULL DEFAULT 0,
+  原状态 TEXT NOT NULL DEFAULT '',
+  处置 TEXT NOT NULL,
+  说明 TEXT NOT NULL DEFAULT '',
+  吊销时 TEXT NOT NULL,
+  PRIMARY KEY (涟漪号, 令号)
+);
+CREATE TABLE IF NOT EXISTS 吊销审计 (
+  事件号 TEXT PRIMARY KEY,
+  设备键 TEXT NOT NULL,
+  动作 TEXT NOT NULL,
+  时刻 TEXT NOT NULL,
+  策略 TEXT NOT NULL DEFAULT '',
+  说明 TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS 空桩 (
   名 TEXT PRIMARY KEY,
   状态 TEXT NOT NULL DEFAULT '空桩'
 );
+CREATE INDEX IF NOT EXISTS 索引_指令廊_设备状态 ON 指令廊(设备键, 状态);
+CREATE INDEX IF NOT EXISTS 索引_补投条_设备状态 ON 补投条(设备键, 状态);
+CREATE INDEX IF NOT EXISTS 索引_吊销涟漪_设备 ON 吊销涟漪(设备键);
 """
+
+# 旧库补列：CREATE TABLE IF NOT EXISTS 不会给既有表加列。
+补列 = {
+    "设备册": [
+        ("吊销态", "TEXT NOT NULL DEFAULT '在册'"),
+        ("吊销时", "TEXT NOT NULL DEFAULT ''"),
+        ("吊销原因", "TEXT NOT NULL DEFAULT ''"),
+        ("吊销策略", "TEXT NOT NULL DEFAULT ''"),
+        ("解吊时", "TEXT NOT NULL DEFAULT ''"),
+    ],
+    "指令廊": [
+        ("涟漪号", "TEXT NOT NULL DEFAULT ''"),
+    ],
+}
 
 
 def 现在() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _补列(c) -> None:
+    for 表, 列们 in 补列.items():
+        已有 = {r["name"] for r in c.execute(f"PRAGMA table_info({表})").fetchall()}
+        for 名, 定义 in 列们:
+            if 名 not in 已有:
+                c.execute(f"ALTER TABLE {表} ADD COLUMN {名} {定义}")
+
+
 def 初始化库() -> None:
     c = 连接()
     c.executescript(建表)
+    _补列(c)
     c.execute("DELETE FROM 空桩")
     c.executemany("INSERT INTO 空桩(名, 状态) VALUES (?, ?)", [(s, "空桩") for s in STUBS])
     c.commit()

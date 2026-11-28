@@ -6,6 +6,7 @@ import 影子台 from "./pages/影子台.jsx";
 import 指令廊 from "./pages/指令廊.jsx";
 import 断线补投 from "./pages/断线补投.jsx";
 import 凭证轮 from "./pages/凭证轮.jsx";
+import 吊销涟漪 from "./pages/吊销涟漪.jsx";
 import 对影验 from "./pages/对影验.jsx";
 
 const 链 = [
@@ -15,6 +16,7 @@ const 链 = [
   ["/指令廊", "指令廊"],
   ["/断线补投", "断线补投"],
   ["/凭证轮", "凭证轮"],
+  ["/吊销涟漪", "吊销涟漪"],
   ["/对影验", "对影验"],
 ];
 
@@ -27,7 +29,7 @@ export default function App() {
             <div className="顶英">Shadowbay · IoT</div>
             <h1 className="顶名">影<span>湾</span></h1>
           </div>
-          <p className="顶骨">设备入册后对齐期望与上报影子；下行指令走在途与补投，凭证轮换后旧指纹拒令。</p>
+          <p className="顶骨">设备入册后对齐期望与上报影子；下行指令走在途与补投，凭证轮换后旧指纹拒令。设备吊销即按策略处置在途与积压。</p>
         </div>
         <nav className="顶导">
           {链.map(([to, l]) => (
@@ -48,6 +50,7 @@ export default function App() {
           <Route path="/指令廊" element={<指令廊 />} />
           <Route path="/断线补投" element={<断线补投 />} />
           <Route path="/凭证轮" element={<凭证轮 />} />
+          <Route path="/吊销涟漪" element={<吊销涟漪 />} />
           <Route path="/对影验" element={<对影验 />} />
         </Routes>
       </main>

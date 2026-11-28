@@ -5,12 +5,12 @@ export default function 对影验() {
   const [rows, setRows] = useState([]);
   const 刷 = () => get("/对影验").then(setRows);
   useEffect(() => {
-    刷();
+    刷().catch(() => {});
   }, []);
   return (
     <div>
       <h2 className="题">对影验</h2>
-      <p className="述">影子已齐、无在途/积压、凭证与最近轮一致 → 通过。</p>
+      <p className="述">影子已齐、无在途/积压、凭证与最近轮一致 → 通过；设备已吊销 → 失败并说明。</p>
       <div className="行">
         <button className="主钮" onClick={刷}>
           重验
@@ -21,6 +21,7 @@ export default function 对影验() {
           <tr>
             <th>设备</th>
             <th>结果</th>
+            <th>设备状态</th>
             <th>对齐</th>
             <th>在线</th>
             <th>指纹</th>
@@ -35,6 +36,10 @@ export default function 对影验() {
                 <div className="淡">{r.设备键}</div>
               </td>
               <td className={r.通过 ? "好" : "坏"}>{r.通过 ? "通过" : "未过"}</td>
+              <td className={r.设备状态 === "已吊销" ? "坏" : "淡"}>
+                {r.设备状态}
+                {r.吊销时刻 ? <div className="淡">{r.吊销时刻}</div> : null}
+              </td>
               <td>{r.对齐态}</td>
               <td>{r.在线}</td>
               <td className="淡">{r.凭证指纹}</td>
